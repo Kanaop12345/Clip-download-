@@ -1,0 +1,558 @@
+ <!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Clipper</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .audio-player {
+            display: none;
+            margin: 20px 0;
+        }
+
+        audio {
+            width: 100%;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .time-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .time-display {
+            background: #f0f2ff;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 15px 0;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            display: none;
+            border-left: 4px solid #c33;
+        }
+
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            display: none;
+            border-left: 4px solid #3c3;
+        }
+
+        .info {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #1976d2;
+            font-size: 14px;
+        }
+
+        .quick-buttons {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .quick-btn {
+            flex: 1;
+            padding: 8px;
+            background: #f0f2ff;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            color: #667eea;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .quick-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .time-controls {
+                grid-template-columns: 1fr;
+            }
+
+            .upload-area {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 Audio Clipper</h1>
+            <p>Apni audio file se clip banao aur download karo</p>
+        </div>
+
+        <div class="card">
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('audioFile').click()">
+                <div class="upload-icon">🎧</div>
+                <h3>Audio File Upload Karein</h3>
+                <p>Click karein ya file drag & drop karein</p>
+                <p style="font-size: 12px; margin-top: 10px; opacity: 0.7;">
+                    Supported: MP3, WAV, M4A, OGG, AAC
+                </p>
+            </div>
+
+            <input type="file" id="audioFile" accept="audio/*" />
+
+            <div class="error" id="error"></div>
+            <div class="success" id="success"></div>
+
+            <div class="audio-player" id="audioPlayer">
+                <h3 style="margin-bottom: 10px;">🎼 Audio Player</h3>
+                <audio id="audio" controls></audio>
+
+                <div class="time-display">
+                    <div>Total Duration: <span id="totalDuration">0:00</span></div>
+                    <div style="margin-top: 5px;">Current Time: <span id="currentTime">0:00</span></div>
+                </div>
+
+                <div class="quick-buttons">
+                    <button class="quick-btn" onclick="setCurrentAsStart()">⏮️ Start Set Karein</button>
+                    <button class="quick-btn" onclick="setCurrentAsEnd()">⏭️ End Set Karein</button>
+                </div>
+
+                <div class="time-controls">
+                    <div class="input-group">
+                        <label for="startTime">Start Time (MM:SS):</label>
+                        <input type="text" id="startTime" placeholder="0:00" value="0:00" />
+                    </div>
+                    <div class="input-group">
+                        <label for="endTime">End Time (MM:SS):</label>
+                        <input type="text" id="endTime" placeholder="0:30" value="0:30" />
+                    </div>
+                </div>
+
+                <div class="time-display">
+                    Clip Duration: <span id="clipDuration">30.0s</span>
+                </div>
+
+                <button class="btn btn-secondary" onclick="downloadClip()" id="downloadBtn">
+                    📥 Audio Clip Download Karein
+                </button>
+
+                <div class="info">
+                    <strong>💡 Tips:</strong><br>
+                    • Audio play karo aur jahan se clip chaiye, current time use karke start/end set karo<br>
+                    • Start aur End time manually bhi enter kar sakte ho<br>
+                    • Browser mein hi clip cut hogi, koi upload nahi hoga<br>
+                    • Download MP3 format mein hogi
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const audioFile = document.getElementById('audioFile');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audio = document.getElementById('audio');
+        const errorDiv = document.getElementById('error');
+        const successDiv = document.getElementById('success');
+        const startTimeInput = document.getElementById('startTime');
+        const endTimeInput = document.getElementById('endTime');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        let audioContext;
+        let audioBuffer;
+        let audioFileName = '';
+
+        // Drag & Drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        audioFile.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+
+            if (!file.type.startsWith('audio/')) {
+                showError('Please select a valid audio file!');
+                return;
+            }
+
+            audioFileName = file.name.replace(/\.[^/.]+$/, "");
+            const url = URL.createObjectURL(file);
+            audio.src = url;
+            audioPlayer.style.display = 'block';
+
+            // Load audio for processing
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    audioBuffer = await audioContext.decodeAudioData(e.target.result);
+                    
+                    endTimeInput.value = secondsToTime(audioBuffer.duration);
+                    updateClipDuration();
+                    
+                    showSuccess('Audio successfully load ho gayi! Ab time set karein.');
+                } catch (err) {
+                    showError('Audio file load karne mein error aayi.');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        audio.addEventListener('loadedmetadata', () => {
+            document.getElementById('totalDuration').textContent = formatTime(audio.duration);
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            document.getElementById('currentTime').textContent = formatTime(audio.currentTime);
+        });
+
+        startTimeInput.addEventListener('input', updateClipDuration);
+        endTimeInput.addEventListener('input', updateClipDuration);
+
+        function timeToSeconds(timeStr) {
+            const parts = timeStr.split(':');
+            if (parts.length === 2) {
+                const mins = parseInt(parts[0]) || 0;
+                const secs = parseFloat(parts[1]) || 0;
+                return mins * 60 + secs;
+            }
+            return 0;
+        }
+
+        function secondsToTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function setCurrentAsStart() {
+            startTimeInput.value = secondsToTime(audio.currentTime);
+            updateClipDuration();
+        }
+
+        function setCurrentAsEnd() {
+            endTimeInput.value = secondsToTime(audio.currentTime);
+            updateClipDuration();
+        }
+
+        function updateClipDuration() {
+            const start = timeToSeconds(startTimeInput.value);
+            const end = timeToSeconds(endTimeInput.value);
+            const duration = Math.max(0, end - start);
+            document.getElementById('clipDuration').textContent = duration.toFixed(1) + 's';
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => errorDiv.style.display = 'none', 5000);
+        }
+
+        function showSuccess(message) {
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            setTimeout(() => successDiv.style.display = 'none', 3000);
+        }
+
+        async function downloadClip() {
+            const startTime = timeToSeconds(startTimeInput.value);
+            const endTime = timeToSeconds(endTimeInput.value);
+
+            if (!audioBuffer) {
+                showError('Pehle audio file upload karein!');
+                return;
+            }
+
+            if (startTime >= endTime) {
+                showError('Start time, End time se kam hona chahiye!');
+                return;
+            }
+
+            if (endTime > audioBuffer.duration) {
+                showError('End time audio duration se zyada hai!');
+                return;
+            }
+
+            downloadBtn.disabled = true;
+            downloadBtn.textContent = '⏳ Processing...';
+
+            try {
+                // Create new buffer for clip
+                const duration = endTime - startTime;
+                const sampleRate = audioBuffer.sampleRate;
+                const startOffset = startTime * sampleRate;
+                const endOffset = endTime * sampleRate;
+                const frameCount = endOffset - startOffset;
+
+                const clipBuffer = audioContext.createBuffer(
+                    audioBuffer.numberOfChannels,
+                    frameCount,
+                    sampleRate
+                );
+
+                // Copy audio data
+                for (let channel = 0; channel < audioBuffer.numberOfChannels; channel++) {
+                    const sourceData = audioBuffer.getChannelData(channel);
+                    const clipData = clipBuffer.getChannelData(channel);
+                    
+                    for (let i = 0; i < frameCount; i++) {
+                        clipData[i] = sourceData[startOffset + i];
+                    }
+                }
+
+                // Convert to WAV
+                const wav = audioBufferToWav(clipBuffer);
+                const blob = new Blob([wav], { type: 'audio/wav' });
+                
+                // Download
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${audioFileName}_clip_${startTimeInput.value.replace(':', '-')}-${endTimeInput.value.replace(':', '-')}.wav`;
+                a.click();
+                
+                URL.revokeObjectURL(url);
+                
+                showSuccess('✅ Audio clip successfully download ho gayi!');
+            } catch (err) {
+                showError('Clip banane mein error aayi: ' + err.message);
+            } finally {
+                downloadBtn.disabled = false;
+                downloadBtn.textContent = '📥 Audio Clip Download Karein';
+            }
+        }
+
+        function audioBufferToWav(buffer) {
+            const length = buffer.length * buffer.numberOfChannels * 2;
+            const arrayBuffer = new ArrayBuffer(44 + length);
+            const view = new DataView(arrayBuffer);
+            const channels = [];
+            let offset = 0;
+            let pos = 0;
+
+            // Write WAV header
+            setUint32(0x46464952); // "RIFF"
+            setUint32(36 + length); // file length - 8
+            setUint32(0x45564157); // "WAVE"
+            setUint32(0x20746d66); // "fmt " chunk
+            setUint32(16); // length = 16
+            setUint16(1); // PCM (uncompressed)
+            setUint16(buffer.numberOfChannels);
+            setUint32(buffer.sampleRate);
+            setUint32(buffer.sampleRate * 2 * buffer.numberOfChannels); // avg. bytes/sec
+            setUint16(buffer.numberOfChannels * 2); // block-align
+            setUint16(16); // 16-bit
+            setUint32(0x61746164); // "data" - chunk
+            setUint32(length); // chunk length
+
+            // Write interleaved data
+            for (let i = 0; i < buffer.numberOfChannels; i++) {
+                channels.push(buffer.getChannelData(i));
+            }
+
+            while (pos < buffer.length) {
+                for (let i = 0; i < buffer.numberOfChannels; i++) {
+                    let sample = Math.max(-1, Math.min(1, channels[i][pos]));
+                    sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+                    view.setInt16(44 + offset, sample, true);
+                    offset += 2;
+                }
+                pos++;
+            }
+
+            function setUint16(data) {
+                view.setUint16(pos, data, true);
+                pos += 2;
+            }
+
+            function setUint32(data) {
+                view.setUint32(pos, data, true);
+                pos += 4;
+            }
+
+            return arrayBuffer;
+        }
+    </script>
+</body>
+</html>
